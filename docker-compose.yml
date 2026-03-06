@@ -1,0 +1,65 @@
+# ═══════════════════════════════════════════════════════════
+# WCDS Docker Compose
+# 
+# Pins ALL versions. Every teammate gets identical environments
+# regardless of Mac, Windows, or Linux.
+#
+# Commands:
+#   docker compose up --build    ← first time or after adding packages
+#   docker compose up            ← every day after
+#   docker compose down          ← stop everything
+#   docker compose logs -f       ← see all logs live
+# ═══════════════════════════════════════════════════════════
+version: "3.9"
+
+services:
+
+  # ── React Frontend ─────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+      target: development
+    container_name: wcds-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules       # keeps container node_modules isolated from host
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true  # makes hot reload work on Windows
+    env_file:
+      - .env.local
+    depends_on:
+      - backend
+    networks:
+      - wcds-network
+
+  # ── Python Backend ─────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/Dockerfile.backend
+      target: development
+    container_name: wcds-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    env_file:
+      - .env.local
+    networks:
+      - wcds-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  wcds-network:
+    driver: bridge

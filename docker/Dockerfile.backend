@@ -1,0 +1,32 @@
+# Python 3.11.8 slim — pinned for reproducibility
+# Multi-stage: development (hot reload) and production
+
+# ── Base stage (shared dependencies) ───────────────
+FROM python:3.11.8-slim AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip==24.0 \
+    && pip install --no-cache-dir -r requirements.txt
+
+
+# ── Development stage ──────────────────────────────
+FROM base AS development
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
+COPY . .
+EXPOSE 8000
+# --reload watches files for changes (hot reload)
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+
+# ── Production stage ────────────────────────────────
+FROM base AS production
+COPY . .
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
