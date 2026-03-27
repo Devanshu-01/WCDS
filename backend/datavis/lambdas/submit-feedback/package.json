@@ -1,0 +1,20 @@
+{
+  "name": "wcds-submit-feedback",
+  "version": "1.0.0",
+  "description": "WCDS Module 5 — feedback ingestion with GCP Natural Language sentiment analysis",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=submitFeedback --port=8080"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.9.0",
+    "@google-cloud/language": "^6.3.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "wcds-get-feedback",
+  "version": "1.0.0",
+  "description": "WCDS Module 5 — feedback retrieval with optional serviceName filter",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=getFeedback --port=8081"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.9.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "wcds-get-login-stats",
+  "version": "1.0.0",
+  "description": "WCDS Module 5 — admin dashboard stats from Cognito + DynamoDB Bookings",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.540.0",
+    "@aws-sdk/client-dynamodb": "^3.540.0"
+  }
+}
