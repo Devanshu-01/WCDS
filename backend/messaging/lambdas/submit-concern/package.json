@@ -1,0 +1,20 @@
+{
+  "name": "wcds-submit-concern",
+  "version": "1.0.0",
+  "description": "WCDS Module 3 — concern publisher to GCP Pub/Sub + Firestore",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=submitConcern --port=8082"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.9.0",
+    "@google-cloud/pubsub":    "^4.5.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "wcds-respond-concern",
+  "version": "1.0.0",
+  "description": "WCDS Module 3 — Dispatch Operator responds to an assigned concern",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=respondConcern --port=8084"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.9.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}
