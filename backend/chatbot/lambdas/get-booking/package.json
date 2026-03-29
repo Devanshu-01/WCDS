@@ -1,0 +1,13 @@
+{
+  "name": "wcds-get-booking",
+  "version": "1.0.0",
+  "description": "WCDS Module 2 — booking lookup from DynamoDB for chatbot",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.540.0"
+  }
+}
