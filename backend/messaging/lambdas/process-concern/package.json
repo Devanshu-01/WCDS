@@ -1,0 +1,19 @@
+{
+  "name": "wcds-process-concern",
+  "version": "1.0.0",
+  "description": "WCDS Module 3 — Pub/Sub subscriber: assigns a random operator to a concern",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=processConcern --port=8085 --signature-type=cloudevent"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.9.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}
