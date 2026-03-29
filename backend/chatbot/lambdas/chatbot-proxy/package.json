@@ -1,0 +1,19 @@
+{
+  "name": "wcds-chatbot-proxy",
+  "version": "1.0.0",
+  "description": "WCDS Module 2 — Dialogflow proxy for frontend chatbot messages",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=chatbotProxy --port=8083"
+  },
+  "dependencies": {
+    "@google-cloud/dialogflow": "^6.7.0"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}

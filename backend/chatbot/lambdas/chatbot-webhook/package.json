@@ -1,0 +1,16 @@
+{
+  "name": "wcds-chatbot-webhook",
+  "version": "1.0.0",
+  "description": "WCDS Module 2 — Dialogflow webhook fulfillment for chatbot intents",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "npx @google-cloud/functions-framework --target=chatbotWebhook --port=8084"
+  },
+  "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.0"
+  }
+}
