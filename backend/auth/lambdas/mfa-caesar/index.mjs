@@ -3,11 +3,26 @@
  * Triggered by: API Gateway GET + POST /auth/mfa/caesar
  *
  * Factor 3 of the MFA flow — Caesar cipher challenge.
- * GET  → returns the encrypted clue (e.g. "Khoor") and instructions
- * POST → validates the decoded answer, issues session token on success
+ * GET  → generates a random 5-letter word, shifts it by 3, stores the
+ *        hashed answer in DynamoDB, and returns the shifted clue.
+ * POST → validates the decoded answer, issues session token on success.
  */
 import { DynamoDBClient, GetItemCommand, UpdateItemCommand, PutItemCommand } from "@aws-sdk/client-dynamodb";
 import { randomBytes, createHash } from "crypto";
+
+/** Generate a random 5-letter lowercase word (e.g. "fxmqt"). */
+function generateRandomWord() {
+  const bytes = randomBytes(5);
+  return Array.from(bytes, b => String.fromCharCode((b % 26) + 97)).join("");
+}
+
+/** Shift every letter forward by `shift` positions (Caesar cipher). */
+function caesarShift(word, shift) {
+  return word.split("").map(c => {
+    if (c >= "a" && c <= "z") return String.fromCharCode(((c.charCodeAt(0) - 97 + shift) % 26) + 97);
+    return c;
+  }).join("");
+}
 
 const dynamo = new DynamoDBClient({ region: "us-east-1" });
 const USERS_TABLE = process.env.USERS_TABLE_NAME;
@@ -42,11 +57,24 @@ export const handler = async (event) => {
         return { statusCode: 403, headers, body: JSON.stringify({ error: "Factor 2 must be completed before Factor 3." }) };
       }
 
+      // Generate a fresh random word and its shifted clue every time
+      const plainWord = generateRandomWord();           // e.g. "fxmqt"
+      const clue = caesarShift(plainWord, 3);            // e.g. "iaptw"
+      const hashedAnswer = createHash("sha256").update(plainWord).digest("hex");
+
+      // Persist the hashed answer so POST can verify it
+      await dynamo.send(new UpdateItemCommand({
+        TableName: USERS_TABLE,
+        Key: { userId: { S: userId } },
+        UpdateExpression: "SET caesarAnswer = :a",
+        ExpressionAttributeValues: { ":a": { S: hashedAnswer } }
+      }));
+
       return {
         statusCode: 200,
         headers,
         body: JSON.stringify({
-          clue: result.Item.caesarClue.S,
+          clue,
           instruction: "Decode this word using Caesar cipher (shift = 3). Submit the decoded word."
         })
       };
@@ -72,9 +100,9 @@ export const handler = async (event) => {
       return { statusCode: 403, headers, body: JSON.stringify({ error: "Factor 2 must be completed before Factor 3." }) };
     }
 
-    // Hash the incoming answer the same way it was stored at registration
+    // Hash the incoming answer the same way it was stored by the GET handler
     const hashedAnswer = createHash("sha256").update(answer.toLowerCase()).digest("hex");
-    if (hashedAnswer !== result.Item.caesarAnswer.S) {
+    if (!result.Item.caesarAnswer || hashedAnswer !== result.Item.caesarAnswer.S) {
       return { statusCode: 401, headers, body: JSON.stringify({ error: "Incorrect. Try decoding the Caesar cipher again." }) };
     }
 

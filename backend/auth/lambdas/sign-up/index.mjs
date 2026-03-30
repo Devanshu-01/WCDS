@@ -3,8 +3,8 @@
  * Triggered by: API Gateway POST /auth/register
  *
  * Registers a new user in both Cognito and DynamoDB.
- * Also generates a Caesar cipher clue (shift=3) stored with the user record
- * for use in Factor 3 of the MFA flow.
+ * Caesar cipher challenge is generated on the fly by wcds-mfa-caesar,
+ * so no cipher data is stored at registration time.
  */
 import { CognitoIdentityProviderClient, SignUpCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient, PutItemCommand, GetItemCommand } from "@aws-sdk/client-dynamodb";
@@ -53,16 +53,7 @@ export const handler = async (event) => {
       ]
     }));
 
-    // Generate Caesar cipher clue — pick random word, shift each letter forward by 3
-    const WORD_POOL = ["Cloud", "Storm", "Frost", "North", "Blaze", "Winter", "Solar", "Delta", "Omega", "Sigma"];
-    const caesarWord = WORD_POOL[Math.floor(Math.random() * WORD_POOL.length)];
-    const caesarClue = caesarWord.split("").map(c => {
-      if (c >= "A" && c <= "Z") return String.fromCharCode(((c.charCodeAt(0) - 65 + 3) % 26) + 65);
-      if (c >= "a" && c <= "z") return String.fromCharCode(((c.charCodeAt(0) - 97 + 3) % 26) + 97);
-      return c;
-    }).join("");
-
-    // Save full user record to DynamoDB
+    // Save user record to DynamoDB (no Caesar cipher data — generated at login time)
     // securityAnswer stored lowercase for case-insensitive comparison later
     await dynamo.send(new PutItemCommand({
       TableName: USERS_TABLE,
@@ -72,8 +63,6 @@ export const handler = async (event) => {
         userRole: { S: userRole },
         securityQuestion: { S: securityQuestion },
         securityAnswer: { S: createHash("sha256").update(securityAnswer.toLowerCase()).digest("hex") },
-        caesarClue: { S: caesarClue },
-        caesarAnswer: { S: createHash("sha256").update(caesarWord.toLowerCase()).digest("hex") },
         mfaStatus: { S: "pending" },
         createdAt: { S: new Date().toISOString() }
       }

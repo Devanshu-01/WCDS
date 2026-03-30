@@ -27,7 +27,7 @@ export default function App() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="customer">
             <DashboardPage />
           </ProtectedRoute>
         }
