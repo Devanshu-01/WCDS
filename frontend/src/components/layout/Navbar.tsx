@@ -13,12 +13,16 @@ export default function Navbar() {
 
   const links = [
     ...(user?.userRole === "customer"
-      ? [{ to: "/dashboard", label: "Dashboard" }]
+      ? [
+          { to: "/dashboard", label: "Dashboard" },
+          { to: "/book-service", label: "Book Service" },
+        ]
       : []),
     ...(user?.userRole === "operator"
       ? [{ to: "/admin", label: "Admin Dashboard" }]
       : []),
     { to: "/feedback", label: "Feedback" },
+    { to: "/about", label: "About" },
   ];
 
   return (

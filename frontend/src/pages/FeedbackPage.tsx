@@ -76,11 +76,6 @@ export default function FeedbackPage() {
   const [tableLoading, setTableLoading] = useState(true);
   const [tableError,   setTableError]   = useState<string | null>(null);
 
-  // Operator reply / response state — keyed by feedbackId
-  const [replyingTo,  setReplyingTo]  = useState<string | null>(null);
-  const [editingId,   setEditingId]   = useState<string | null>(null);
-  const [replyText,   setReplyText]   = useState("");
-  const [responses,   setResponses]   = useState<Record<string, { text: string; operator: string; timestamp: string }>>({});
 
 
   // ── Fetch user's bookings for dropdown ──────────────────────────────────────
@@ -156,32 +151,6 @@ export default function FeedbackPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  // ── Operator reply / edit / delete handlers ─────────────────────────────────
-  const handleReply = (feedbackId: string) => {
-    if (!replyText.trim()) return;
-    const entry = { text: replyText.trim(), operator: userId, timestamp: new Date().toISOString() };
-    console.log("Operator response:", { feedbackId, ...entry });
-    setResponses(prev => ({ ...prev, [feedbackId]: entry }));
-    setReplyingTo(null);
-    setEditingId(null);
-    setReplyText("");
-  };
-
-  const handleDeleteReply = (feedbackId: string) => {
-    console.log("Operator deleted response:", { feedbackId });
-    setResponses(prev => {
-      const next = { ...prev };
-      delete next[feedbackId];
-      return next;
-    });
-  };
-
-  const startEdit = (feedbackId: string) => {
-    setEditingId(feedbackId);
-    setReplyingTo(feedbackId);
-    setReplyText(responses[feedbackId]?.text ?? "");
   };
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -279,16 +248,6 @@ export default function FeedbackPage() {
       <div className="card">
         <div className="section-title">All Feedback</div>
 
-        {isOperator && (
-          <div style={{
-            background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)",
-            borderRadius: 8, padding: "10px 16px", marginBottom: 16,
-            fontSize: 13, color: "#94b4cc",
-          }}>
-            Note: Responses are stored locally for demo. They will not be visible to other users until a backend response API is deployed.
-          </div>
-        )}
-
         {tableLoading && <div className="empty-state">Loading feedback…</div>}
         {tableError   && <div className="alert alert-error">{tableError}</div>}
 
@@ -306,15 +265,10 @@ export default function FeedbackPage() {
                   <th>Feedback</th>
                   <th>Sentiment</th>
                   <th>Date</th>
-                  <th>Response</th>
                 </tr>
               </thead>
               <tbody>
-                {feedbackList.map(fb => {
-                  const resp = responses[fb.feedbackId];
-                  const isReplying = replyingTo === fb.feedbackId;
-
-                  return (
+                {feedbackList.map(fb => (
                     <tr key={fb.feedbackId}>
                       <td style={{ whiteSpace: "nowrap" }}>{fb.serviceName}</td>
                       <td style={{ whiteSpace: "nowrap" }}><StarRating value={fb.rating} /></td>
@@ -327,74 +281,8 @@ export default function FeedbackPage() {
                       <td style={{ whiteSpace: "nowrap", color: "#4e6a80" }}>
                         {formatDate(fb.createdAt)}
                       </td>
-                      <td style={{ minWidth: 200 }}>
-                        {/* ── Inline reply / edit input (operator only) ── */}
-                        {isOperator && isReplying ? (
-                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                            <input
-                              type="text"
-                              placeholder="Type response..."
-                              value={replyText}
-                              onChange={e => setReplyText(e.target.value)}
-                              onKeyDown={e => { if (e.key === "Enter") handleReply(fb.feedbackId); }}
-                              style={{ fontSize: 13, padding: "4px 8px", minWidth: 160 }}
-                              autoFocus
-                            />
-                            <button
-                              className="btn-primary"
-                              style={{ fontSize: 12, padding: "4px 10px" }}
-                              onClick={() => handleReply(fb.feedbackId)}
-                            >{editingId === fb.feedbackId ? "Save" : "Send"}</button>
-                            <button
-                              style={{
-                                background: "none", border: "none", color: "#4e6a80",
-                                fontSize: 16, cursor: "pointer",
-                              }}
-                              onClick={() => { setReplyingTo(null); setEditingId(null); setReplyText(""); }}
-                            >&times;</button>
-                          </div>
-
-                        /* ── Saved response visible to everyone ── */
-                        ) : resp ? (
-                          <div>
-                            <div style={{ fontSize: 13, color: "#d1e3f0", marginBottom: 4 }}>{resp.text}</div>
-                            <div style={{ fontSize: 11, color: "#4e6a80" }}>
-                              {resp.operator} &middot; {formatDate(resp.timestamp)}
-                            </div>
-                            {isOperator && (
-                              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                                <button
-                                  style={{
-                                    background: "none", border: "1px solid #1a3a52", borderRadius: 4,
-                                    padding: "2px 10px", fontSize: 11, color: "#60a5fa", cursor: "pointer",
-                                  }}
-                                  onClick={() => startEdit(fb.feedbackId)}
-                                >Edit</button>
-                                <button
-                                  style={{
-                                    background: "none", border: "1px solid #1a3a52", borderRadius: 4,
-                                    padding: "2px 10px", fontSize: 11, color: "#ef4444", cursor: "pointer",
-                                  }}
-                                  onClick={() => handleDeleteReply(fb.feedbackId)}
-                                >Delete</button>
-                              </div>
-                            )}
-                          </div>
-
-                        /* ── No response yet ── */
-                        ) : isOperator ? (
-                          <button
-                            className="btn-primary"
-                            style={{ fontSize: 12, padding: "4px 12px" }}
-                            onClick={() => { setReplyingTo(fb.feedbackId); setEditingId(null); setReplyText(""); }}
-                          >Reply</button>
-                        ) : (
-                          <span style={{ color: "#4e6a80", fontSize: 13 }}>No response yet</span>
-                        )}
-                      </td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>

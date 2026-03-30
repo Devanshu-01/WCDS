@@ -6,6 +6,8 @@ import RegisterPage from "@/pages/RegisterPage";
 import FeedbackPage from "@/pages/FeedbackPage";
 import AdminDashboard from "@/pages/AdminDashboard";
 import DashboardPage from "@/pages/DashboardPage";
+import BookServicePage from "@/pages/BookServicePage";
+import AboutPage from "@/pages/AboutPage";
 import "@/styles/global.css";
 
 export default function App() {
@@ -33,6 +35,14 @@ export default function App() {
         }
       />
       <Route
+        path="/book-service"
+        element={
+          <ProtectedRoute requiredRole="customer">
+            <BookServicePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/feedback"
         element={
           <ProtectedRoute>
@@ -48,6 +58,8 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="/about" element={<AboutPage />} />
 
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,9 +16,57 @@ body {
 /* ── Layout ──────────────────────────────────────────── */
 
 .page-content {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 36px 24px;
+}
+
+.scrollable-table {
+  max-height: 400px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.scrollable-table thead th {
+  position: sticky;
+  top: 0;
+  background: #0d1e30;
+  z-index: 5;
+}
+
+/* ── Floating snowflakes (global) ─────────────────────── */
+
+.login-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  color: rgba(96, 165, 250, 0.18);
+  font-size: 64px;
+  animation: snowDrift linear infinite;
+}
+
+.sf-1  { top: -5%; left: 5%;  font-size: 54px; animation-duration: 18s; }
+.sf-2  { top: -5%; left: 18%; font-size: 80px; animation-duration: 22s; animation-delay: 3s; }
+.sf-3  { top: -5%; left: 32%; font-size: 48px; animation-duration: 16s; animation-delay: 7s; }
+.sf-4  { top: -5%; left: 48%; font-size: 66px; animation-duration: 24s; animation-delay: 2s; }
+.sf-5  { top: -5%; left: 62%; font-size: 42px; animation-duration: 20s; animation-delay: 5s; }
+.sf-6  { top: -5%; left: 75%; font-size: 72px; animation-duration: 19s; animation-delay: 10s; }
+.sf-7  { top: -5%; left: 88%; font-size: 56px; animation-duration: 21s; animation-delay: 1s; }
+.sf-8  { top: -5%; left: 40%; font-size: 44px; animation-duration: 17s; animation-delay: 8s; }
+.sf-9  { top: -5%; left: 92%; font-size: 60px; animation-duration: 25s; animation-delay: 4s; }
+.sf-10 { top: -5%; left: 12%; font-size: 50px; animation-duration: 23s; animation-delay: 12s; }
+
+@keyframes snowDrift {
+  0%   { transform: translateY(-10px) rotate(0deg);   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(360deg);  opacity: 0; }
 }
 
 /* ── Cards ───────────────────────────────────────────── */
