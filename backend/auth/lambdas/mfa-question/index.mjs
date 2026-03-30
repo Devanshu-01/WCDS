@@ -7,6 +7,7 @@
  * POST → validates the user's answer, updates mfaStatus to factor2_complete
  */
 import { DynamoDBClient, GetItemCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
+import { createHash } from "crypto";
 
 const dynamo = new DynamoDBClient({ region: "us-east-1" });
 const USERS_TABLE = process.env.USERS_TABLE_NAME;
@@ -67,8 +68,9 @@ export const handler = async (event) => {
       return { statusCode: 403, headers, body: JSON.stringify({ error: "Factor 1 (password) must be completed before Factor 2." }) };
     }
 
-    // Compare lowercase — answers stored lowercase at registration
-    if (answer.toLowerCase() !== result.Item.securityAnswer.S) {
+    // Hash the incoming answer the same way it was stored at registration
+    const hashedAnswer = createHash("sha256").update(answer.toLowerCase()).digest("hex");
+    if (hashedAnswer !== result.Item.securityAnswer.S) {
       return { statusCode: 401, headers, body: JSON.stringify({ error: "Incorrect answer. Please try again." }) };
     }
 

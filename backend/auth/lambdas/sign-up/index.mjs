@@ -8,6 +8,7 @@
  */
 import { CognitoIdentityProviderClient, SignUpCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient, PutItemCommand, GetItemCommand } from "@aws-sdk/client-dynamodb";
+import { createHash } from "crypto";
 
 const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
 const dynamo = new DynamoDBClient({ region: "us-east-1" });
@@ -69,7 +70,7 @@ export const handler = async (event) => {
         email: { S: email },
         userRole: { S: userRole },
         securityQuestion: { S: securityQuestion },
-        securityAnswer: { S: securityAnswer.toLowerCase() },
+        securityAnswer: { S: createHash("sha256").update(securityAnswer.toLowerCase()).digest("hex") },
         caesarClue: { S: caesarClue },
         caesarAnswer: { S: caesarWord.toLowerCase() },
         mfaStatus: { S: "pending" },
