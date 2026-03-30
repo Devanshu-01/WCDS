@@ -25,10 +25,10 @@ export const handler = async (event) => {
   try {
     // Parse body — API Gateway sends it as a JSON string
     const body = typeof event.body === "string" ? JSON.parse(event.body) : event.body;
-    const { userId, email, userRole, securityQuestion, securityAnswer } = body;
+    const { userId, email, password, userRole, securityQuestion, securityAnswer } = body;
 
     // Validate all required fields are present
-    if (!userId || !email || !userRole || !securityQuestion || !securityAnswer) {
+    if (!userId || !email || !password || !userRole || !securityQuestion || !securityAnswer) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: "All fields are required." }) };
     }
 
@@ -45,7 +45,7 @@ export const handler = async (event) => {
     await cognito.send(new SignUpCommand({
       ClientId: CLIENT_ID,
       Username: userId,
-      Password: "TempPass1!" + Math.random().toString(36).slice(2),
+      Password: password,
       UserAttributes: [
         { Name: "email", Value: email },
         { Name: "name", Value: userId },
@@ -53,8 +53,9 @@ export const handler = async (event) => {
       ]
     }));
 
-    // Generate Caesar cipher clue — shift each letter forward by 3: Hello → Khoor
-    const caesarWord = "Hello";
+    // Generate Caesar cipher clue — pick random word, shift each letter forward by 3
+    const WORD_POOL = ["Cloud", "Storm", "Frost", "North", "Blaze", "Winter", "Solar", "Delta", "Omega", "Sigma"];
+    const caesarWord = WORD_POOL[Math.floor(Math.random() * WORD_POOL.length)];
     const caesarClue = caesarWord.split("").map(c => {
       if (c >= "A" && c <= "Z") return String.fromCharCode(((c.charCodeAt(0) - 65 + 3) % 26) + 65);
       if (c >= "a" && c <= "z") return String.fromCharCode(((c.charCodeAt(0) - 97 + 3) % 26) + 97);
@@ -72,7 +73,7 @@ export const handler = async (event) => {
         securityQuestion: { S: securityQuestion },
         securityAnswer: { S: createHash("sha256").update(securityAnswer.toLowerCase()).digest("hex") },
         caesarClue: { S: caesarClue },
-        caesarAnswer: { S: caesarWord.toLowerCase() },
+        caesarAnswer: { S: createHash("sha256").update(caesarWord.toLowerCase()).digest("hex") },
         mfaStatus: { S: "pending" },
         createdAt: { S: new Date().toISOString() }
       }

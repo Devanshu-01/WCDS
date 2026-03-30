@@ -7,7 +7,7 @@
  * POST → validates the decoded answer, issues session token on success
  */
 import { DynamoDBClient, GetItemCommand, UpdateItemCommand, PutItemCommand } from "@aws-sdk/client-dynamodb";
-import { randomBytes } from "crypto";
+import { randomBytes, createHash } from "crypto";
 
 const dynamo = new DynamoDBClient({ region: "us-east-1" });
 const USERS_TABLE = process.env.USERS_TABLE_NAME;
@@ -72,8 +72,9 @@ export const handler = async (event) => {
       return { statusCode: 403, headers, body: JSON.stringify({ error: "Factor 2 must be completed before Factor 3." }) };
     }
 
-    // Compare lowercase — caesarAnswer stored as "hello"
-    if (answer.toLowerCase() !== result.Item.caesarAnswer.S) {
+    // Hash the incoming answer the same way it was stored at registration
+    const hashedAnswer = createHash("sha256").update(answer.toLowerCase()).digest("hex");
+    if (hashedAnswer !== result.Item.caesarAnswer.S) {
       return { statusCode: 401, headers, body: JSON.stringify({ error: "Incorrect. Try decoding the Caesar cipher again." }) };
     }
 
