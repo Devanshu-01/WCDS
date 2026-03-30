@@ -26,6 +26,7 @@ interface Concern {
   status: string;
   createdAt: string;
   response?: string;
+  operatorResponse?: string;
 }
 
 interface FeedbackDoc {
@@ -356,7 +357,9 @@ export default function DashboardPage() {
     try {
       const res = await fetch(`${CONCERNS_URL}?userId=${encodeURIComponent(userId)}`);
       if (!res.ok) throw new Error(`Server returned ${res.status}`);
-      setConcerns(await res.json());
+      const data = await res.json();
+      console.log("Raw concerns data:", data);
+      setConcerns(data);
     } catch (err: unknown) {
       setConcernsError(err instanceof Error ? err.message : "Failed to load concerns.");
     } finally {
@@ -855,8 +858,14 @@ export default function DashboardPage() {
                     </td>
                     <td><StatusBadge status={c.status} /></td>
                     <td style={{ color: "#4e6a80", whiteSpace: "nowrap", fontSize: 13 }}>{formatDate(c.createdAt)}</td>
-                    <td style={{ fontSize: 13, color: "#94b4cc" }}>
-                      {c.response ?? <span style={{ color: "#4e6a80" }}>Awaiting response</span>}
+                    <td style={{ fontSize: 13 }}>
+                      {(c.operatorResponse || c.response) ? (
+                        <span style={{ color: "#94b4cc" }}>{c.operatorResponse || c.response}</span>
+                      ) : c.status?.toLowerCase() === "resolved" ? (
+                        <span style={{ color: "#22c55e", fontWeight: 600 }}>Resolved</span>
+                      ) : (
+                        <span style={{ color: "#4e6a80" }}>Awaiting response</span>
+                      )}
                     </td>
                   </tr>
                   );
