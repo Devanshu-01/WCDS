@@ -1,0 +1,370 @@
+/* ── Login page ──────────────────────────────────────────── */
+
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(145deg, #040b14 0%, #07111f 40%, #0a1628 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  position: relative;
+  z-index: 2;
+}
+
+/* ── Brand ───────────────────────────────────────────────── */
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.login-brand-icon {
+  font-size: 64px;
+  color: #60a5fa;
+  display: block;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 18px rgba(96, 165, 250, 0.5));
+}
+
+.login-brand h1 {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fff;
+  margin: 0;
+}
+
+.login-brand p {
+  font-size: 15px;
+  color: #4e6a80;
+  margin-top: 6px;
+  letter-spacing: 0.02em;
+}
+
+/* ── MFA progress indicator ──────────────────────────────── */
+
+.mfa-progress {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 28px;
+  padding: 0 12px;
+}
+
+.mfa-step-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 1;
+}
+
+.mfa-step-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #1a3a52;
+  background: #0a1628;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4e6a80;
+  transition: all 0.4s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.mfa-step-dot.active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.25);
+}
+
+.mfa-step-dot.completed {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.mfa-check {
+  width: 18px;
+  height: 18px;
+  fill: #22c55e;
+}
+
+.mfa-step-label {
+  font-size: 11px;
+  color: #2a4560;
+  margin-top: 8px;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: color 0.3s;
+  white-space: nowrap;
+}
+
+.mfa-step-label.label-active {
+  color: #94b4cc;
+}
+
+.mfa-step-line {
+  position: absolute;
+  top: 18px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 2px;
+  background: #1a3a52;
+  z-index: 1;
+  transition: background 0.4s ease;
+}
+
+.mfa-step-line.line-done {
+  background: #22c55e;
+}
+
+/* ── Login card ──────────────────────────────────────────── */
+
+.login-card {
+  background: rgba(13, 30, 48, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(26, 58, 82, 0.6);
+  border-radius: 14px;
+  padding: 32px;
+  box-shadow: 0 16px 64px rgba(0, 0, 0, 0.4);
+}
+
+.login-card.card-enter {
+  animation: cardFadeIn 0.3s ease-out;
+}
+
+.login-card.card-exit {
+  animation: cardFadeOut 0.3s ease-in forwards;
+}
+
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardFadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-12px); }
+}
+
+.login-step-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 6px;
+}
+
+.login-step-subtitle {
+  font-size: 13px;
+  color: #4e6a80;
+  margin: 0 0 24px;
+  line-height: 1.4;
+}
+
+.login-btn {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  margin-top: 4px;
+}
+
+/* ── Security question box ───────────────────────────────── */
+
+.login-question-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #d1e3f0;
+  line-height: 1.5;
+}
+
+.login-question-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ── Caesar cipher box ───────────────────────────────────── */
+
+.login-cipher-box {
+  background: rgba(139, 92, 246, 0.08);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.cipher-clue-label {
+  font-size: 11px;
+  color: #8b5cf6;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.cipher-clue-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: #c4b5fd;
+  letter-spacing: 0.15em;
+  font-family: "Courier New", monospace;
+  text-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+  margin-bottom: 12px;
+}
+
+.cipher-instruction {
+  font-size: 13px;
+  color: #7c6db5;
+  line-height: 1.4;
+}
+
+/* ── Footer ──────────────────────────────────────────────── */
+
+.login-footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 14px;
+  color: #4e6a80;
+}
+
+.login-link {
+  color: #60a5fa;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.login-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Floating snowflakes ─────────────────────────────────── */
+
+.login-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  color: rgba(96, 165, 250, 0.18);
+  font-size: 64px;
+  animation: snowDrift linear infinite;
+}
+
+.sf-1  { top: -5%; left: 5%;  font-size: 54px; animation-duration: 18s; }
+.sf-2  { top: -5%; left: 18%; font-size: 80px; animation-duration: 22s; animation-delay: 3s; }
+.sf-3  { top: -5%; left: 32%; font-size: 48px; animation-duration: 16s; animation-delay: 7s; }
+.sf-4  { top: -5%; left: 48%; font-size: 66px; animation-duration: 24s; animation-delay: 2s; }
+.sf-5  { top: -5%; left: 62%; font-size: 42px; animation-duration: 20s; animation-delay: 5s; }
+.sf-6  { top: -5%; left: 75%; font-size: 72px; animation-duration: 19s; animation-delay: 10s; }
+.sf-7  { top: -5%; left: 88%; font-size: 56px; animation-duration: 21s; animation-delay: 1s; }
+.sf-8  { top: -5%; left: 40%; font-size: 44px; animation-duration: 17s; animation-delay: 8s; }
+.sf-9  { top: -5%; left: 92%; font-size: 60px; animation-duration: 25s; animation-delay: 4s; }
+.sf-10 { top: -5%; left: 12%; font-size: 50px; animation-duration: 23s; animation-delay: 12s; }
+
+@keyframes snowDrift {
+  0%   { transform: translateY(-10px) rotate(0deg);   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(360deg);  opacity: 0; }
+}
+
+/* ── Password checklist ─────────────────────────────────── */
+
+.pw-checklist {
+  list-style: none;
+  margin: -4px 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 20px;
+  font-size: 12.5px;
+}
+
+.pw-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s;
+}
+
+.pw-icon {
+  font-size: 11px;
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.pw-unmet {
+  color: #6b7f92;
+}
+
+.pw-met {
+  color: #22c55e;
+}
+
+/* ── Register form row ───────────────────────────────────── */
+
+.register-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+}
+
+/* ── Mobile ──────────────────────────────────────────────── */
+
+@media (max-width: 520px) {
+  .login-container {
+    padding: 16px;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
+
+  .mfa-step-label {
+    font-size: 10px;
+  }
+
+  .cipher-clue-value {
+    font-size: 26px;
+  }
+
+  .register-row {
+    grid-template-columns: 1fr;
+  }
+}

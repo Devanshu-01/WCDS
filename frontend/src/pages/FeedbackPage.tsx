@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/context/AuthContext";
 import Layout from "@/components/layout/Layout";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -18,8 +19,9 @@ interface FeedbackDoc {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const SUBMIT_URL = import.meta.env.VITE_SUBMIT_FEEDBACK_URL as string;
-const GET_URL    = import.meta.env.VITE_GET_FEEDBACK_URL    as string;
+const SUBMIT_URL   = import.meta.env.VITE_SUBMIT_FEEDBACK_URL        as string;
+const GET_URL      = import.meta.env.VITE_GET_FEEDBACK_URL           as string;
+const BOOKINGS_URL = import.meta.env.VITE_GET_CUSTOMER_BOOKINGS_URL  as string;
 
 const SERVICE_OPTIONS = [
   "Residential Snow Removal",
@@ -52,8 +54,12 @@ function StarRating({ value }: { value: number }) {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function FeedbackPage() {
+  const { user } = useAuth();
+  const userId   = user?.userId ?? "";
+  const userRole = user?.userRole ?? "customer";
+  const isOperator = userRole === "operator";
+
   // Form state
-  const [userId,      setUserId]      = useState("");
   const [bookingRef,  setBookingRef]  = useState("");
   const [feedbackText,setFeedbackText]= useState("");
   const [rating,      setRating]      = useState(5);
@@ -62,13 +68,36 @@ export default function FeedbackPage() {
   const [formError,   setFormError]   = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState(false);
 
+  // Bookings for dropdown
+  const [bookingRefs, setBookingRefs] = useState<string[]>([]);
+
   // Table state
   const [feedbackList, setFeedbackList] = useState<FeedbackDoc[]>([]);
   const [tableLoading, setTableLoading] = useState(true);
   const [tableError,   setTableError]   = useState<string | null>(null);
 
+
+
+  // ── Fetch user's bookings for dropdown ──────────────────────────────────────
+  useEffect(() => {
+    if (!BOOKINGS_URL || isOperator) return;
+    (async () => {
+      try {
+        const res = await fetch(`${BOOKINGS_URL}?userId=${encodeURIComponent(userId)}`);
+        if (!res.ok) return;
+        const data: { bookingRef: string }[] = await res.json();
+        setBookingRefs(data.map(b => b.bookingRef));
+      } catch { /* fall back to text input */ }
+    })();
+  }, [userId, isOperator]);
+
   // ── Fetch all feedback ──────────────────────────────────────────────────────
   const fetchFeedback = useCallback(async () => {
+    if (!GET_URL) {
+      setTableError("VITE_GET_FEEDBACK_URL is not configured in .env.local");
+      setTableLoading(false);
+      return;
+    }
     setTableLoading(true);
     setTableError(null);
     try {
@@ -91,8 +120,12 @@ export default function FeedbackPage() {
     setFormError(null);
     setFormSuccess(false);
 
-    if (!userId.trim() || !bookingRef.trim() || !feedbackText.trim()) {
+    if (!bookingRef.trim() || !feedbackText.trim()) {
       setFormError("All fields are required.");
+      return;
+    }
+    if (!SUBMIT_URL) {
+      setFormError("VITE_SUBMIT_FEEDBACK_URL is not configured in .env.local");
       return;
     }
 
@@ -108,7 +141,6 @@ export default function FeedbackPage() {
 
       // Success — clear form and refresh table
       setFormSuccess(true);
-      setUserId("");
       setBookingRef("");
       setFeedbackText("");
       setRating(5);
@@ -129,70 +161,88 @@ export default function FeedbackPage() {
         <p>Share your experience — visible to all users</p>
       </div>
 
-      {/* ── Feedback Form ── */}
-      <div className="card" style={{ marginBottom: 32 }}>
-        <div className="section-title">Submit Feedback</div>
+      {/* ── Feedback Form (customers only) ── */}
+      {!isOperator && (
+        <div className="card" style={{ marginBottom: 32 }}>
+          <div className="section-title">Submit Feedback</div>
 
-        {formError   && <div className="alert alert-error">{formError}</div>}
-        {formSuccess  && <div className="alert alert-success">Feedback submitted successfully!</div>}
+          {formError   && <div className="alert alert-error">{formError}</div>}
+          {formSuccess  && <div className="alert alert-success">Feedback submitted successfully!</div>}
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+          <form onSubmit={handleSubmit}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+              <div className="form-group">
+                <label>User ID</label>
+                <input
+                  type="text"
+                  value={userId}
+                  readOnly
+                  style={{ opacity: 0.7, cursor: "not-allowed" }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Booking Reference</label>
+                {BOOKINGS_URL && bookingRefs.length > 0 ? (
+                  <select value={bookingRef} onChange={e => setBookingRef(e.target.value)}>
+                    <option value="">Select a booking</option>
+                    {bookingRefs.map(ref => (
+                      <option key={ref} value={ref}>{ref}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="e.g. BK-001"
+                      value={bookingRef}
+                      onChange={e => setBookingRef(e.target.value)}
+                    />
+                    {!BOOKINGS_URL && (
+                      <span style={{ fontSize: 11, color: "#4e6a80", marginTop: 4, display: "block" }}>
+                        Enter your booking reference
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label>Service</label>
+                <select value={serviceName} onChange={e => setServiceName(e.target.value)}>
+                  {SERVICE_OPTIONS.map(s => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Rating</label>
+                <select value={rating} onChange={e => setRating(Number(e.target.value))}>
+                  {[5, 4, 3, 2, 1].map(n => (
+                    <option key={n} value={n}>{n} star{n !== 1 ? "s" : ""}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div className="form-group">
-              <label>User ID</label>
-              <input
-                type="text"
-                placeholder="Your user ID"
-                value={userId}
-                onChange={e => setUserId(e.target.value)}
+              <label>Feedback</label>
+              <textarea
+                rows={4}
+                placeholder="Describe your experience..."
+                value={feedbackText}
+                onChange={e => setFeedbackText(e.target.value)}
+                style={{ resize: "vertical" }}
               />
             </div>
 
-            <div className="form-group">
-              <label>Booking Reference</label>
-              <input
-                type="text"
-                placeholder="e.g. BK-001"
-                value={bookingRef}
-                onChange={e => setBookingRef(e.target.value)}
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Service</label>
-              <select value={serviceName} onChange={e => setServiceName(e.target.value)}>
-                {SERVICE_OPTIONS.map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label>Rating</label>
-              <select value={rating} onChange={e => setRating(Number(e.target.value))}>
-                {[5, 4, 3, 2, 1].map(n => (
-                  <option key={n} value={n}>{n} star{n !== 1 ? "s" : ""}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label>Feedback</label>
-            <textarea
-              rows={4}
-              placeholder="Describe your experience..."
-              value={feedbackText}
-              onChange={e => setFeedbackText(e.target.value)}
-              style={{ resize: "vertical" }}
-            />
-          </div>
-
-          <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? "Submitting…" : "Submit Feedback"}
-          </button>
-        </form>
-      </div>
+            <button type="submit" className="btn-primary" disabled={submitting}>
+              {submitting ? "Submitting\u2026" : "Submit Feedback"}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* ── Feedback Table ── */}
       <div className="card">
@@ -219,19 +269,19 @@ export default function FeedbackPage() {
               </thead>
               <tbody>
                 {feedbackList.map(fb => (
-                  <tr key={fb.feedbackId}>
-                    <td style={{ whiteSpace: "nowrap" }}>{fb.serviceName}</td>
-                    <td style={{ whiteSpace: "nowrap" }}><StarRating value={fb.rating} /></td>
-                    <td style={{ maxWidth: 320 }}>{fb.feedbackText}</td>
-                    <td>
-                      <span className={SENTIMENT_STYLE[fb.sentimentLabel]}>
-                        {fb.sentimentLabel}
-                      </span>
-                    </td>
-                    <td style={{ whiteSpace: "nowrap", color: "#4e6a80" }}>
-                      {formatDate(fb.createdAt)}
-                    </td>
-                  </tr>
+                    <tr key={fb.feedbackId}>
+                      <td style={{ whiteSpace: "nowrap" }}>{fb.serviceName}</td>
+                      <td style={{ whiteSpace: "nowrap" }}><StarRating value={fb.rating} /></td>
+                      <td style={{ maxWidth: 320 }}>{fb.feedbackText}</td>
+                      <td>
+                        <span className={SENTIMENT_STYLE[fb.sentimentLabel]}>
+                          {fb.sentimentLabel}
+                        </span>
+                      </td>
+                      <td style={{ whiteSpace: "nowrap", color: "#4e6a80" }}>
+                        {formatDate(fb.createdAt)}
+                      </td>
+                    </tr>
                 ))}
               </tbody>
             </table>
