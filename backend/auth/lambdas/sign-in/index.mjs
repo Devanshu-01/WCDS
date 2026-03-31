@@ -7,13 +7,14 @@
  * so the user can proceed to Factor 2 (security question).
  */
 import { CognitoIdentityProviderClient, InitiateAuthCommand } from "@aws-sdk/client-cognito-identity-provider";
-import { DynamoDBClient, GetItemCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, GetItemCommand, UpdateItemCommand, PutItemCommand } from "@aws-sdk/client-dynamodb";
 
 const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
 const dynamo = new DynamoDBClient({ region: "us-east-1" });
 
 const CLIENT_ID = process.env.COGNITO_CLIENT_ID;
 const USERS_TABLE = process.env.USERS_TABLE_NAME;
+const LOGIN_STATS_TABLE = process.env.LOGIN_STATS_TABLE || "wcds-login-stats";
 
 const headers = {
   "Content-Type": "application/json",
@@ -22,8 +23,10 @@ const headers = {
 
 export const handler = async (event) => {
   try {
-    // Parse body — API Gateway sends it as a JSON string
-    const body = typeof event.body === "string" ? JSON.parse(event.body) : event.body;
+    // Parse body — handle proxy integration (event.body string), object body, or direct event fields
+    const body = typeof event.body === "string"
+      ? JSON.parse(event.body)
+      : event.body || event;
     const { userId, password } = body;
 
     if (!userId || !password) {
@@ -63,6 +66,20 @@ export const handler = async (event) => {
       UpdateExpression: "SET mfaStatus = :s",
       ExpressionAttributeValues: { ":s": { S: "factor1_complete" } }
     }));
+
+    // Fire-and-forget: log login event to wcds-login-stats
+    const loginTimestamp = new Date().toISOString();
+    const userRole = userRecord.Item.userRole?.S || "customer";
+    dynamo.send(new PutItemCommand({
+      TableName: LOGIN_STATS_TABLE,
+      Item: {
+        loginId:   { S: `${actualUserId}-${Date.now()}` },
+        userId:    { S: actualUserId },
+        userRole:  { S: userRole },
+        timestamp: { S: loginTimestamp },
+        loginDate: { S: loginTimestamp.slice(0, 10) },
+      },
+    })).catch(err => console.error("Failed to log login event:", err));
 
     console.log("Factor 1 complete:", actualUserId);
     return {

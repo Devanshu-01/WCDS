@@ -53,6 +53,16 @@ interface LoginStats {
   recentBookings: BookingRecord[];
   recentConcerns?: ConcernRecord[];
   loginActivity?: { date: string; count: number }[];
+  bookingsByStatus?: Record<string, number>;
+  activeServices?: number;
+}
+
+interface LoginStatsData {
+  totalLogins: number;
+  uniqueLogins: number;
+  loginsByDate: { date: string; count: number }[];
+  loginsByRole: { customers: number; operators: number };
+  recentActivity: { userId: string; userRole: string; timestamp: string }[];
 }
 
 interface Service {
@@ -74,6 +84,7 @@ const CONCERNS_URL    = import.meta.env.VITE_GET_CUSTOMER_CONCERNS_URL as string
 const RESPOND_URL     = import.meta.env.VITE_RESPOND_CONCERN_URL      as string;
 const SERVICES_URL    = import.meta.env.VITE_ADMIN_SERVICES_URL       as string;
 const UPD_BOOKING_URL = import.meta.env.VITE_ADMIN_UPDATE_BOOKING_URL as string;
+const LOGIN_STATS_URL = import.meta.env.VITE_ADMIN_LOGIN_STATS_URL    as string;
 
 const BOOKING_STATUSES = ["Pending", "Confirmed", "In Progress", "Completed", "Cancelled"];
 const SERVICE_CATS = ["Snow Removal", "De-icing", "Salting", "Driveway Clearing", "Parking Lot", "Commercial", "Residential", "Other"];
@@ -135,10 +146,13 @@ function StatusBadge({ status }: { status: string }) {
 // ── Stat card config ─────────────────────────────────────────────────────────
 
 const STAT_CARDS = [
-  { key: "totalUsers",     label: "Total Users",    icon: "\u{1F465}", color: "#3b82f6" },
-  { key: "totalCustomers", label: "Customers",      icon: "\u{1F464}", color: "#60a5fa" },
-  { key: "totalOperators", label: "Operators",       icon: "\u{1F6E0}", color: "#a78bfa" },
-  { key: "totalBookings",  label: "Total Bookings",  icon: "\u{1F4CB}", color: "#34d399" },
+  { key: "totalUsers",     label: "Total Users",     icon: "\u{1F465}", color: "#3b82f6",  source: "stats" },
+  { key: "totalCustomers", label: "Customers",        icon: "\u{1F464}", color: "#60a5fa",  source: "stats" },
+  { key: "totalOperators", label: "Operators",         icon: "\u{1F6E0}", color: "#a78bfa",  source: "stats" },
+  { key: "totalBookings",  label: "Total Bookings",   icon: "\u{1F4CB}", color: "#34d399",  source: "stats" },
+  { key: "totalLogins",    label: "Total Logins",     icon: "\u{1F511}", color: "#f97316",  source: "login" },
+  { key: "uniqueLogins",   label: "Unique Logins",    icon: "\u{1F464}", color: "#ec4899",  source: "login" },
+  { key: "activeServices", label: "Active Services",  icon: "\u{2744}",  color: "#eab308",  source: "stats" },
 ] as const;
 
 const TAB_STYLE = (active: boolean): React.CSSProperties => ({
@@ -255,6 +269,8 @@ export default function AdminDashboard() {
 
   const [feedbackList,     setFeedbackList]     = useState<FeedbackRecord[]>([]);
   const [feedbackLoading,  setFeedbackLoading]  = useState(true);
+
+  const [loginStats, setLoginStats] = useState<LoginStatsData | null>(null);
 
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
@@ -440,24 +456,37 @@ export default function AdminDashboard() {
     }
   }, []);
 
+  const fetchLoginStats = useCallback(async () => {
+    if (!LOGIN_STATS_URL) return;
+    try {
+      const res = await fetch(LOGIN_STATS_URL);
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      setLoginStats(await res.json());
+    } catch {
+      // silently fall back
+    }
+  }, []);
+
   useEffect(() => {
     fetchStats();
     fetchConcerns();
     fetchFeedback();
     fetchServices();
-  }, [fetchStats, fetchConcerns, fetchFeedback, fetchServices]);
+    fetchLoginStats();
+  }, [fetchStats, fetchConcerns, fetchFeedback, fetchServices, fetchLoginStats]);
 
   // Auto-refresh stats every 3 minutes
   useEffect(() => {
     const interval = setInterval(() => {
       fetchStats();
       fetchConcerns();
+      fetchLoginStats();
     }, 180000);
     return () => clearInterval(interval);
-  }, [fetchStats, fetchConcerns]);
+  }, [fetchStats, fetchConcerns, fetchLoginStats]);
 
   const refreshAll = async () => {
-    await Promise.all([fetchStats(), fetchConcerns(), fetchFeedback(), fetchServices()]);
+    await Promise.all([fetchStats(), fetchConcerns(), fetchFeedback(), fetchServices(), fetchLoginStats()]);
   };
 
   const refreshBookings = async () => {
@@ -623,26 +652,36 @@ export default function AdminDashboard() {
         <>
           {/* ── Stat Cards ── */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
+            display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
             gap: 16, marginBottom: 28,
           }}>
-            {STAT_CARDS.map(({ key, label, icon, color }) => (
-              <div key={key} className="stat-card" style={{
-                position: "relative", overflow: "hidden",
-                borderTop: `3px solid ${color}`,
-              }}>
-                <div style={{
-                  position: "absolute", top: 12, right: 16,
-                  fontSize: 28, opacity: 0.15,
+            {STAT_CARDS.map(({ key, label, icon, color, source }) => {
+              let value: number | string = 0;
+              if (source === "stats") {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                value = (stats as any)[key] ?? 0;
+              } else if (source === "login" && loginStats) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                value = (loginStats as any)[key] ?? 0;
+              }
+              return (
+                <div key={key} className="stat-card" style={{
+                  position: "relative", overflow: "hidden",
+                  borderTop: `3px solid ${color}`,
                 }}>
-                  {icon}
+                  <div style={{
+                    position: "absolute", top: 12, right: 16,
+                    fontSize: 28, opacity: 0.15,
+                  }}>
+                    {icon}
+                  </div>
+                  <div className="stat-value" style={{ color }}>
+                    {value}
+                  </div>
+                  <div className="stat-label">{label}</div>
                 </div>
-                <div className="stat-value" style={{ color }}>
-                  {stats[key]}
-                </div>
-                <div className="stat-label">{label}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* ── Recent Bookings ── */}
@@ -939,14 +978,14 @@ export default function AdminDashboard() {
                     const neu = Math.round((sentimentCounts.NEUTRAL / total) * 100);
                     const neg = 100 - pos - neu;
                     return (
-                      <div style={{ position: "relative", width: 180, height: 180 }}>
-                        <svg viewBox="0 0 36 36" style={{ width: 180, height: 180, transform: "rotate(-90deg)" }}>
-                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="3.2" />
-                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#22c55e" strokeWidth="3.2"
+                      <div style={{ position: "relative", width: 220, height: 220 }}>
+                        <svg viewBox="0 0 36 36" style={{ width: 220, height: 220, transform: "rotate(-90deg)" }}>
+                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="4" />
+                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#22c55e" strokeWidth="4"
                             strokeDasharray={`${pos} ${100 - pos}`} strokeDashoffset="0" strokeLinecap="round" />
-                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#94a3b8" strokeWidth="3.2"
+                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#94a3b8" strokeWidth="4"
                             strokeDasharray={`${neu} ${100 - neu}`} strokeDashoffset={`${-pos}`} strokeLinecap="round" />
-                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#ef4444" strokeWidth="3.2"
+                          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#ef4444" strokeWidth="4"
                             strokeDasharray={`${neg} ${100 - neg}`} strokeDashoffset={`${-(pos + neu)}`} strokeLinecap="round" />
                         </svg>
                         <div style={{
@@ -973,6 +1012,203 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ── Feedback Rating Distribution ── */}
+          {!feedbackLoading && feedbackList.length > 0 && (
+            <div className="card" style={{ marginBottom: 24 }}>
+              <div className="section-title">Feedback Rating Distribution</div>
+              {(() => {
+                const ratingCounts = [0, 0, 0, 0, 0];
+                feedbackList.forEach(fb => {
+                  if (fb.rating >= 1 && fb.rating <= 5) ratingCounts[fb.rating - 1]++;
+                });
+                const maxRating = Math.max(...ratingCounts, 1);
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {[5, 4, 3, 2, 1].map(star => {
+                      const count = ratingCounts[star - 1];
+                      const barW = Math.round((count / maxRating) * 100);
+                      return (
+                        <div key={star} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: "#f59e0b", width: 60, flexShrink: 0, textAlign: "right" }}>
+                            {star} {"\u2605"}
+                          </span>
+                          <div style={{
+                            flex: 1, height: 28, borderRadius: 6,
+                            background: "rgba(255,255,255,0.04)",
+                            border: "1px solid rgba(255,255,255,0.05)",
+                            overflow: "hidden",
+                          }}>
+                            <div style={{
+                              height: "100%", width: `${barW}%`,
+                              background: "linear-gradient(90deg, #f59e0b, #d97706)",
+                              borderRadius: 6, transition: "width 0.6s ease",
+                              minWidth: count > 0 ? 8 : 0, opacity: 0.85,
+                            }} />
+                          </div>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: "#f59e0b", width: 40, flexShrink: 0 }}>
+                            {count}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ── Login Activity ── */}
+          {loginStats && (
+            <div className="card" style={{ marginBottom: 24 }}>
+              <div className="section-title">Login Activity</div>
+
+              {/* Logins by Date bar chart */}
+              {loginStats.loginsByDate.length > 0 ? (
+                <div style={{ marginBottom: 32 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "#94b4cc", marginBottom: 16 }}>Logins — Last 7 Days</div>
+                  <div style={{ position: "relative", height: 200, padding: "0 4px" }}>
+                    {/* Grid lines at 25%, 50%, 75% */}
+                    {[75, 50, 25].map(pct => (
+                      <div key={pct} style={{
+                        position: "absolute", left: 0, right: 0,
+                        bottom: `${(pct / 100) * 160 + 24}px`,
+                        height: 1, background: "rgba(255,255,255,0.05)",
+                      }} />
+                    ))}
+                    <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: "100%" }}>
+                      {(() => {
+                        const maxCount = Math.max(...loginStats.loginsByDate.map(d => d.count), 1);
+                        return loginStats.loginsByDate.map(d => {
+                          const barH = Math.max((d.count / maxCount) * 160, d.count > 0 ? 6 : 0);
+                          return (
+                            <div key={d.date} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                              <span style={{ fontSize: 12, fontWeight: 700, color: d.count > 0 ? "#3b82f6" : "#4e6a80" }}>
+                                {d.count}
+                              </span>
+                              <div style={{
+                                width: "100%", maxWidth: 56, height: barH, borderRadius: "6px 6px 0 0",
+                                background: d.count > 0 ? "linear-gradient(180deg, #60a5fa, #2563eb)" : "rgba(255,255,255,0.04)",
+                                transition: "height 0.4s ease",
+                              }} />
+                              <span style={{ fontSize: 10, color: "#4e6a80", whiteSpace: "nowrap" }}>
+                                {d.date.slice(5)}
+                              </span>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="empty-state" style={{ marginBottom: 24 }}>No login data yet.</div>
+              )}
+
+              {/* Logins by Role */}
+              <div style={{ marginBottom: 32 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#94b4cc", marginBottom: 16 }}>Logins by Role</div>
+                {(() => {
+                  const total = (loginStats.loginsByRole.customers || 0) + (loginStats.loginsByRole.operators || 0);
+                  return [
+                    { label: "Customers", count: loginStats.loginsByRole.customers, color: "#06b6d4" },
+                    { label: "Operators", count: loginStats.loginsByRole.operators, color: "#a78bfa" },
+                  ].map(r => {
+                    const pct = total > 0 ? Math.round((r.count / total) * 100) : 0;
+                    return (
+                      <div key={r.label} style={{ marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: r.color }}>{r.label}</span>
+                          <span style={{ fontSize: 13, color: "#4e6a80" }}>{r.count} ({pct}%)</span>
+                        </div>
+                        <div style={{
+                          height: 24, borderRadius: 6,
+                          background: "rgba(255,255,255,0.04)", overflow: "hidden",
+                          border: "1px solid rgba(255,255,255,0.05)",
+                        }}>
+                          <div style={{
+                            height: "100%", width: `${pct}%`, background: r.color,
+                            borderRadius: 6, transition: "width 0.6s ease",
+                            minWidth: pct > 0 ? 8 : 0,
+                          }} />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+
+              {/* Recent Login Activity table */}
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#94b4cc", marginBottom: 16 }}>Recent Login Activity</div>
+                {loginStats.recentActivity.length === 0 ? (
+                  <div className="empty-state">No recent logins.</div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead><tr><th>User ID</th><th>Role</th><th>Time</th></tr></thead>
+                      <tbody>
+                        {loginStats.recentActivity.map((a, i) => (
+                          <tr key={i}>
+                            <td style={{ fontFamily: "monospace", color: "#94b4cc", fontSize: 13 }}>{a.userId}</td>
+                            <td><RoleBadge role={a.userRole} /></td>
+                            <td style={{ color: "#4e6a80", whiteSpace: "nowrap", fontSize: 13 }}>{formatDateTime(a.timestamp)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── Bookings by Status ── */}
+          {stats && stats.bookingsByStatus && (
+            <div className="card" style={{ marginBottom: 24 }}>
+              <div className="section-title">Bookings by Status</div>
+              {(() => {
+                const bbs = stats.bookingsByStatus;
+                const total = Object.values(bbs).reduce((sum, n) => sum + n, 0);
+                const maxCount = Math.max(...Object.values(bbs), 1);
+                const statuses: { label: string; color: string }[] = [
+                  { label: "Pending",               color: "#f59e0b" },
+                  { label: "Confirmed",              color: "#22c55e" },
+                  { label: "In Progress",            color: "#3b82f6" },
+                  { label: "Completed",              color: "#a78bfa" },
+                  { label: "Cancelled",              color: "#ef4444" },
+                  { label: "Cancelled by Customer",  color: "#ef4444" },
+                ];
+                return statuses.map(s => {
+                  const count = bbs[s.label] || 0;
+                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                  const barW = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
+                  return (
+                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: s.color, width: 160, flexShrink: 0, textAlign: "right" }}>
+                        {s.label}
+                      </span>
+                      <div style={{
+                        flex: 1, height: 28, borderRadius: 6,
+                        background: "rgba(255,255,255,0.04)",
+                        border: "1px solid rgba(255,255,255,0.05)",
+                        position: "relative", overflow: "hidden",
+                      }}>
+                        <div style={{
+                          height: "100%", width: `${barW}%`, background: s.color,
+                          borderRadius: 6, transition: "width 0.6s ease",
+                          minWidth: count > 0 ? 8 : 0, opacity: 0.85,
+                        }} />
+                      </div>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: s.color, width: 60, flexShrink: 0 }}>
+                        {count} <span style={{ fontWeight: 400, color: "#4e6a80", fontSize: 11 }}>({pct}%)</span>
+                      </span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
         </>
