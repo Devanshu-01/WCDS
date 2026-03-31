@@ -9,6 +9,8 @@ interface Message {
 
 const PROXY_URL = import.meta.env.VITE_CHATBOT_PROXY_URL as string;
 
+console.log("PROXY_URL:", PROXY_URL);
+
 const WELCOME_MESSAGE: Message = {
   role: "bot",
   text: "Hi! I'm the WCDS Assistant. I can help you with:\n- App navigation (login, booking, feedback, concerns, dashboard)\n- Looking up a booking by reference number\n- Submitting a service concern\n\nHow can I help you?",
@@ -20,13 +22,13 @@ function generateSessionId(): string {
 }
 
 export default function ChatWidget() {
-  const [open, setOpen]           = useState(false);
-  const [messages, setMessages]   = useState<Message[]>([WELCOME_MESSAGE]);
-  const [input, setInput]         = useState("");
-  const [loading, setLoading]     = useState(false);
-  const [sessionId]               = useState(generateSessionId);
-  const messagesEndRef             = useRef<HTMLDivElement>(null);
-  const inputRef                   = useRef<HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sessionId] = useState(generateSessionId);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Scroll to latest message whenever messages change
   useEffect(() => {
@@ -105,10 +107,10 @@ export default function ChatWidget() {
       >
         {open ? (
           // Close icon
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
         ) : (
           // Chat icon
-          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z" /></svg>
         )}
       </button>
 
@@ -166,7 +168,7 @@ export default function ChatWidget() {
               disabled={!input.trim() || loading}
               aria-label="Send message"
             >
-              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
             </button>
           </div>
 

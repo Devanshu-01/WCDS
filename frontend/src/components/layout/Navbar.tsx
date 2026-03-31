@@ -11,19 +11,24 @@ export default function Navbar() {
     navigate("/login", { replace: true });
   };
 
-  const links = [
-    ...(user?.userRole === "customer"
-      ? [
-          { to: "/dashboard", label: "Dashboard" },
-          { to: "/book-service", label: "Book Service" },
-        ]
-      : []),
-    ...(user?.userRole === "operator"
-      ? [{ to: "/admin", label: "Admin Dashboard" }]
-      : []),
-    { to: "/feedback", label: "Feedback" },
-    { to: "/about", label: "About" },
-  ];
+  const links = user
+    ? [
+        ...(user.userRole === "customer"
+          ? [
+              { to: "/dashboard", label: "Dashboard" },
+              { to: "/book-service", label: "Book Service" },
+            ]
+          : []),
+        ...(user.userRole === "operator"
+          ? [{ to: "/admin", label: "Admin Dashboard" }]
+          : []),
+        { to: "/feedback", label: "Feedback" },
+        { to: "/about", label: "About" },
+      ]
+    : [
+        { to: "/guest", label: "Explore" },
+        { to: "/feedback", label: "Feedback" },
+      ];
 
   return (
     <nav style={{
@@ -119,6 +124,7 @@ export default function Navbar() {
             </button>
           </>
         ) : (
+          <>
           <Link to="/login" style={{
             color: "#60a5fa",
             textDecoration: "none",
@@ -129,8 +135,21 @@ export default function Navbar() {
             border: "1px solid rgba(59,130,246,0.3)",
             transition: "all 0.15s",
           }}>
-            Sign In
+            Login
           </Link>
+          <Link to="/register" style={{
+            color: "#94b4cc",
+            textDecoration: "none",
+            fontSize: 14,
+            fontWeight: 600,
+            padding: "6px 14px",
+            borderRadius: 6,
+            border: "1px solid #1a3a52",
+            transition: "all 0.15s",
+          }}>
+            Register
+          </Link>
+          </>
         )}
       </div>
     </nav>
