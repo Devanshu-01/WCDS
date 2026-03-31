@@ -89,7 +89,8 @@ function StatusBadge({ status }: { status: string }) {
     resolved:   { bg: "rgba(34,197,94,0.15)",   fg: "#22c55e", bd: "rgba(34,197,94,0.3)" },
     open:       { bg: "rgba(59,130,246,0.15)",  fg: "#60a5fa", bd: "rgba(59,130,246,0.3)" },
     assigned:   { bg: "rgba(139,92,246,0.15)",  fg: "#a78bfa", bd: "rgba(139,92,246,0.3)" },
-    inprogress: { bg: "rgba(245,158,11,0.15)",  fg: "#f59e0b", bd: "rgba(245,158,11,0.3)" },
+    inprogress:              { bg: "rgba(245,158,11,0.15)",  fg: "#f59e0b", bd: "rgba(245,158,11,0.3)" },
+    "cancelled by customer": { bg: "rgba(239,68,68,0.15)",   fg: "#ef4444", bd: "rgba(239,68,68,0.3)" },
   };
   const st = map[s] ?? { bg: "rgba(148,163,184,0.15)", fg: "#94a3b8", bd: "rgba(148,163,184,0.3)" };
   return (
@@ -283,9 +284,9 @@ export default function DashboardPage() {
     if (!cancelTarget) return;
     setUpdating(true);
     try {
-      const persisted = await updateBookingApi({ bookingRef: cancelTarget.bookingRef, status: "cancelled" });
+      const persisted = await updateBookingApi({ bookingRef: cancelTarget.bookingRef, status: "Cancelled by Customer" });
       setBookings(prev => prev.map(bk =>
-        bk.bookingRef === cancelTarget.bookingRef ? { ...bk, status: "cancelled" } : bk
+        bk.bookingRef === cancelTarget.bookingRef ? { ...bk, status: "Cancelled by Customer" } : bk
       ));
       showToast(
         `Booking ${cancelTarget.bookingRef} has been cancelled.${!persisted ? " (changes not persisted)" : ""}`
@@ -316,10 +317,10 @@ export default function DashboardPage() {
     }
     setUpdating(true);
     try {
-      const persisted = await updateBookingApi({ bookingRef: rescheduleTarget.bookingRef, date: newDate, time: newTime });
+      const persisted = await updateBookingApi({ bookingRef: rescheduleTarget.bookingRef, date: newDate, time: newTime, status: "Pending" });
       setBookings(prev => prev.map(bk =>
         bk.bookingRef === rescheduleTarget.bookingRef
-          ? { ...bk, date: newDate, time: newTime }
+          ? { ...bk, date: newDate, time: newTime, status: "Pending" }
           : bk
       ));
       showToast(
@@ -398,7 +399,10 @@ export default function DashboardPage() {
   }).length;
   const confirmedBookings = bookings.filter(b => b.status?.toLowerCase() === "confirmed").length;
   const pendingBookings = bookings.filter(b => b.status?.toLowerCase() === "pending").length;
-  const cancelledBookings = bookings.filter(b => b.status?.toLowerCase() === "cancelled").length;
+  const cancelledBookings = bookings.filter(b => {
+    const s = b.status?.toLowerCase();
+    return s === "cancelled" || s === "cancelled by customer";
+  }).length;
 
   // ── Render ────────────────────────────────────────────────────────────────
 

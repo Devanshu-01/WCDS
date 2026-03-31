@@ -53,7 +53,7 @@ export const handler = async (event) => {
         address:       { S: address },
         instructions:  { S: instructions || "" },
         estimatedCost: { N: String(estimatedCost || 0) },
-        status:        { S: "pending" },
+        status:        { S: "Pending" },
         createdAt:     { S: createdAt },
       },
     }));

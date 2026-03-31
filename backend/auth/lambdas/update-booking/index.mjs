@@ -7,6 +7,8 @@
  *
  * Request body: { bookingRef, status?, date?, time? }
  *   - At least one of status, date, or time must be provided.
+ *   - When cancelling, status should be "Cancelled by Customer".
+ *   - When rescheduling (date + time change), status is reset to "Pending".
  */
 import { DynamoDBClient, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 
@@ -21,7 +23,7 @@ const headers = {
 export const handler = async (event) => {
   try {
     const body = typeof event.body === "string" ? JSON.parse(event.body) : event.body;
-    const { bookingRef, status, date, time } = body;
+    let { bookingRef, status, date, time } = body;
 
     if (!bookingRef) {
       return {
@@ -39,7 +41,12 @@ export const handler = async (event) => {
       };
     }
 
-    // ── Build update expression dynamically ───────────────────────
+    // If rescheduling (date or time changed), reset status to Pending
+    if ((date || time) && !status) {
+      status = "Pending";
+    }
+
+    // ── Build update expression dynamically ───────────────────
     const names = {};
     const values = {};
     const parts = [];

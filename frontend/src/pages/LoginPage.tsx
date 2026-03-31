@@ -393,6 +393,38 @@ export default function LoginPage() {
           )}
         </div>
 
+        {/* Continue as Guest */}
+        <button
+          type="button"
+          onClick={() => navigate("/guest")}
+          style={{
+            width: "100%",
+            maxWidth: 400,
+            margin: "0 auto",
+            display: "block",
+            padding: "12px 24px",
+            background: "transparent",
+            border: "1px solid #1a3a52",
+            borderRadius: 8,
+            color: "#94b4cc",
+            fontSize: 14,
+            fontWeight: 600,
+            cursor: "pointer",
+            transition: "all 0.15s",
+            marginTop: 8,
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.borderColor = "rgba(59,130,246,0.4)";
+            e.currentTarget.style.color = "#60a5fa";
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.borderColor = "#1a3a52";
+            e.currentTarget.style.color = "#94b4cc";
+          }}
+        >
+          Continue as Guest
+        </button>
+
         {/* Footer link */}
         <p className="login-footer">
           Don't have an account?{" "}

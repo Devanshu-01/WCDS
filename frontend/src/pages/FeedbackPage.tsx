@@ -56,8 +56,9 @@ function StarRating({ value }: { value: number }) {
 export default function FeedbackPage() {
   const { user } = useAuth();
   const userId   = user?.userId ?? "";
-  const userRole = user?.userRole ?? "customer";
-  const isOperator = userRole === "operator";
+  const userRole = user?.userRole ?? null;
+  const isCustomer = userRole === "customer";
+  const canSubmit  = isCustomer;
 
   // Form state
   const [bookingRef,  setBookingRef]  = useState("");
@@ -80,7 +81,7 @@ export default function FeedbackPage() {
 
   // ── Fetch user's bookings for dropdown ──────────────────────────────────────
   useEffect(() => {
-    if (!BOOKINGS_URL || isOperator) return;
+    if (!BOOKINGS_URL || !isCustomer) return;
     (async () => {
       try {
         const res = await fetch(`${BOOKINGS_URL}?userId=${encodeURIComponent(userId)}`);
@@ -89,7 +90,7 @@ export default function FeedbackPage() {
         setBookingRefs(data.map(b => b.bookingRef));
       } catch { /* fall back to text input */ }
     })();
-  }, [userId, isOperator]);
+  }, [userId, isCustomer]);
 
   // ── Fetch all feedback ──────────────────────────────────────────────────────
   const fetchFeedback = useCallback(async () => {
@@ -162,7 +163,7 @@ export default function FeedbackPage() {
       </div>
 
       {/* ── Feedback Form (customers only) ── */}
-      {!isOperator && (
+      {canSubmit && (
         <div className="card" style={{ marginBottom: 32 }}>
           <div className="section-title">Submit Feedback</div>
 
