@@ -69,11 +69,18 @@ export default function ChatWidget() {
         timestamp: botTime
       }]);
 
-    } catch {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error("Chatbot error:", errMsg, { PROXY_URL, sessionId });
       const errTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const displayMsg = !PROXY_URL
+        ? "Chatbot not configured — VITE_CHATBOT_PROXY_URL is missing from .env.local"
+        : errMsg.includes("Failed to fetch") || errMsg.includes("NetworkError")
+          ? `Connection failed — CORS error or proxy unreachable (${PROXY_URL})`
+          : `Error: ${errMsg}`;
       setMessages(prev => [...prev, {
         role: "bot",
-        text: "Sorry, I'm having trouble connecting right now. Please try again in a moment.",
+        text: displayMsg,
         timestamp: errTime
       }]);
     } finally {

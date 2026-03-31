@@ -1,26 +1,22 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import Layout from "@/components/layout/Layout";
 
 // ── Service catalog ──────────────────────────────────────────────────────────
 
-const SERVICES = [
-  {
-    name: "Residential Snow Removal",
-    rate: 75,
-    description: "Complete snow removal for driveways, walkways, and residential properties.",
-  },
-  {
-    name: "Commercial De-icing",
-    rate: 120,
-    description: "Professional de-icing for commercial lots, building entrances, and parking structures.",
-  },
-  {
-    name: "Driveway Clearing",
-    rate: 50,
-    description: "Quick and efficient driveway clearing for single-car to multi-car driveways.",
-  },
+interface ServiceItem {
+  name: string;
+  rate: number;
+  description: string;
+}
+
+const FALLBACK_SERVICES: ServiceItem[] = [
+  { name: "Residential Snow Removal", rate: 75, description: "Complete snow removal for driveways, walkways, and residential properties." },
+  { name: "Commercial De-icing", rate: 120, description: "Professional de-icing for commercial lots, building entrances, and parking structures." },
+  { name: "Driveway Clearing", rate: 50, description: "Quick and efficient driveway clearing for single-car to multi-car driveways." },
 ];
+
+const SERVICES_URL = import.meta.env.VITE_ADMIN_SERVICES_URL as string;
 
 const DURATION_OPTIONS = [1, 2, 3, 4];
 
@@ -103,7 +99,36 @@ export default function BookServicePage() {
   const formRef = useRef<HTMLDivElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
 
-  const [serviceName, setServiceName] = useState(SERVICES[0].name);
+  const [services, setServices] = useState<ServiceItem[]>(FALLBACK_SERVICES);
+  const [servicesLoading, setServicesLoading] = useState(!!SERVICES_URL);
+
+  useEffect(() => {
+    if (!SERVICES_URL) return;
+    (async () => {
+      try {
+        const res = await fetch(SERVICES_URL);
+        if (!res.ok) throw new Error("fetch failed");
+        const data = await res.json();
+        const available: ServiceItem[] = (data.services || [])
+          .filter((s: { available?: boolean }) => s.available !== false)
+          .map((s: { name: string; price: string | number; description?: string }) => ({
+            name: s.name,
+            rate: Number(s.price) || 0,
+            description: s.description || "",
+          }));
+        if (available.length > 0) {
+          setServices(available);
+          setServiceName(prev => prev || available[0].name);
+        }
+      } catch {
+        // keep fallback services
+      } finally {
+        setServicesLoading(false);
+      }
+    })();
+  }, []);
+
+  const [serviceName, setServiceName] = useState("");
   const [duration, setDuration]       = useState(1);
   const [date, setDate]               = useState("");
   const [time, setTime]               = useState("");
@@ -119,7 +144,9 @@ export default function BookServicePage() {
     ? HALIFAX_STREETS.filter(s => s.toLowerCase().includes(address.toLowerCase()))
     : [];
 
-  const selectedRate = SERVICES.find(s => s.name === serviceName)?.rate ?? 0;
+  // Default to first service if not yet set
+  const effectiveName = serviceName || services[0]?.name || "";
+  const selectedRate = services.find(s => s.name === effectiveName)?.rate ?? 0;
   const totalCost = selectedRate * duration;
 
   const scrollToForm = (name: string) => {
@@ -154,7 +181,7 @@ export default function BookServicePage() {
       if (!apiUrl) {
         // Demo mode — no backend configured
         const bookingRef = generateBookingRef();
-        console.log("Demo booking:", { userId, serviceName, date, time, address, instructions, duration, totalCost, bookingRef });
+        console.log("Demo booking:", { userId, serviceName: effectiveName, date, time, address, instructions, duration, totalCost, bookingRef });
         await new Promise(r => setTimeout(r, 600));
         setDemoMode(true);
         setSuccessRef(bookingRef);
@@ -164,7 +191,7 @@ export default function BookServicePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userId,
-            serviceName,
+            serviceName: effectiveName,
             date,
             time,
             duration,
@@ -183,7 +210,7 @@ export default function BookServicePage() {
       setAddress("");
       setInstructions("");
       setDuration(1);
-      setServiceName(SERVICES[0].name);
+      setServiceName(services[0]?.name || "");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Booking failed. Please try again.");
     } finally {
@@ -206,13 +233,16 @@ export default function BookServicePage() {
         </div>
 
         {/* ── Service Catalog ── */}
+        {servicesLoading ? (
+          <div className="empty-state" style={{ marginBottom: 32 }}>Loading services...</div>
+        ) : (
         <div style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: `repeat(${Math.min(services.length, 3)}, 1fr)`,
           gap: 20,
           marginBottom: 32,
         }}>
-          {SERVICES.map(s => (
+          {services.map(s => (
             <ServiceCard
               key={s.name}
               name={s.name}
@@ -222,6 +252,7 @@ export default function BookServicePage() {
             />
           ))}
         </div>
+        )}
 
         {/* ── Booking Form ── */}
         <div className="card" ref={formRef} style={{ scrollMarginTop: 72 }}>
@@ -276,8 +307,8 @@ export default function BookServicePage() {
 
               <div className="form-group">
                 <label>Service</label>
-                <select value={serviceName} onChange={e => setServiceName(e.target.value)}>
-                  {SERVICES.map(s => (
+                <select value={effectiveName} onChange={e => setServiceName(e.target.value)}>
+                  {services.map(s => (
                     <option key={s.name} value={s.name}>{s.name}</option>
                   ))}
                 </select>

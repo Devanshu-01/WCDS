@@ -26,7 +26,8 @@ const corsHeaders = {
 const sessionsClient = new SessionsClient();
 
 export const chatbotProxy = async (req, res) => {
-  Object.entries(corsHeaders).forEach(([k, v]) => res.set(k, v));
+  // Set CORS headers on every response — must happen before any return
+  res.set(corsHeaders);
 
   if (req.method === "OPTIONS") return res.status(204).send("");
   if (req.method !== "POST") {
@@ -42,6 +43,11 @@ export const chatbotProxy = async (req, res) => {
 
     if (!message.trim()) {
       return res.status(400).json({ error: "message cannot be empty." });
+    }
+
+    if (!PROJECT_ID) {
+      console.error("chatbot-proxy: DIALOGFLOW_PROJECT_ID env var is not set");
+      return res.status(500).json({ error: "Chatbot not configured — missing DIALOGFLOW_PROJECT_ID." });
     }
 
     console.log(`chatbot-proxy: sessionId=${sessionId}, message="${message}"`);
@@ -78,9 +84,12 @@ export const chatbotProxy = async (req, res) => {
     });
 
   } catch (err) {
-    console.error("chatbot-proxy error:", err);
-    return res.status(500).json({
-      error: "Failed to process message. Please try again."
-    });
+    console.error("chatbot-proxy error:", err.message || err);
+    const detail = err.code === 7
+      ? "Dialogflow API permission denied — check GCP service account credentials."
+      : err.code === 14
+        ? "Dialogflow unavailable — check GCP project ID and agent setup."
+        : err.message || "Failed to process message. Please try again.";
+    return res.status(500).json({ error: detail });
   }
 };
